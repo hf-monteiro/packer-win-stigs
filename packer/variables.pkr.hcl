@@ -15,7 +15,7 @@ variable "ami_name" {
 
 variable "base_ami" {
   type    = string
-  default = "ami-0000w0000" #subnet ID information (you can find that information on your AWS account)
+  default = "ami-0000w0000" #AMI ID information (you can find that information on your AWS account)
 }
 
 variable "subnet_id" {

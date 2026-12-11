@@ -3586,7 +3586,7 @@
       # https://www.stigviewer.com/stig/windows_server_2016/2019-01-16/finding/V-78127
 
 - name: "MEDIUM | WN16-AU-000285 | Windows 2016 must be configured to audit Object Access - Other Object Access Events successes."
-  win_audit_policy_system:
+  ansible.windows.win_audit_policy_system:
       subcategory: Other Object Access Events
       audit_type: success, failure
   when:
@@ -3596,7 +3596,7 @@
       - xccdf_mil.disa.stig_rule_SV-101009r1_rule
 
 - name: "MEDIUM | WN16-AU-000286 | Windows 2016 must be configured to audit Object Access - Other Object Access Events failures."
-  win_audit_policy_system:
+  ansible.windows.win_audit_policy_system:
       subcategory: Other Object Access Events
       audit_type: success, failure
   when:

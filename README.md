@@ -67,6 +67,11 @@ Individual STIG controls can be toggled via `wn16_##_######` variables in `defau
 - [Packer](https://learn.hashicorp.com/tutorials/packer/get-started-install-cli) installed
 - [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html) installed
 
+Ansible collections (`ansible.windows`, `community.windows`) are listed in `ansible/requirements.yml`; Packer installs them during the build. To run the playbook outside Packer:
+```shell
+ansible-galaxy collection install -r ansible/requirements.yml
+```
+
 Controller host Python dependencies:
 ```
 passlib, python-lxml, python-xmltodict, python-jmespath, pywinrm

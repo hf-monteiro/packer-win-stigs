@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACKER_VERSION: 1.16.3
+
+jobs:
+  packer:
+    name: packer fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The ansible provisioner checks for ansible-playbook during validate
+      - run: pip install "ansible-core>=2.18"
+      - uses: hashicorp/setup-packer@v3
+        with:
+          version: ${{ env.PACKER_VERSION }}
+      - run: packer init .
+      - run: packer fmt -check -diff .
+      - run: packer validate .
+
+  ansible:
+    name: ansible syntax check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ansible
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "ansible-core>=2.18"
+      - run: ansible-galaxy collection install -r requirements.yml
+      - run: ansible-playbook -i inventory --syntax-check stig_playbook.yml

@@ -30,11 +30,9 @@ flowchart LR
 
 How the build works:
 
-1. **User data:** `packer/script.ps1` runs as EC2 user data. It configures a WinRM HTTP listener on 5985 with Basic auth and unencrypted traffic allowed (lab only), creates a local `ansible` admin with a random password, and downloads and runs Ansible's `ConfigureRemotingForAnsible.ps1`, which adds an HTTPS listener on 5986.
+1. **User data:** `packer/script.ps1` runs as EC2 user data. It configures a WinRM HTTP listener on 5985 with Basic auth and unencrypted traffic allowed (lab only), creates a local `ansible` admin with a random password, and downloads and runs Ansible's `ConfigureRemotingForAnsible.ps1` (from the `ansible/ansible-documentation` repository), which adds an HTTPS listener on 5986 with a self-signed certificate.
 2. **Packer connection:** Packer connects as `Administrator` over WinRM HTTP.
 3. **Hardening:** a single Ansible provisioner runs `ansible/stig_playbook.yml` over WinRM on port 5986, installing the collections in `ansible/requirements.yml` first. The playbook sets `ignore_errors: true`, so a control that fails to apply does not fail the build; check the Ansible output.
-
-Known issue: `script.ps1` downloads `ConfigureRemotingForAnsible.ps1` from the `ansible/ansible` repository, where it no longer exists (it moved to `ansible/ansible-documentation`). The script stops on that error, so the 5986 listener is never created and the Ansible step cannot connect until the URL is updated.
 
 ## Repository Structure
 

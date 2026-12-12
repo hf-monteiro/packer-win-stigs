@@ -40,7 +40,7 @@ Write-Output "Generated a temporary local password for the ansible user during t
 Add-LocalGroupMember -Group "Administrators" -Member "ansible" 
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -Uri https://raw.githubusercontent.com/ansible/ansible/devel/examples/scripts/ConfigureRemotingForAnsible.ps1 -OutFile "C:\Users\Administrator\ConfigureRemotingForAnsible.ps1" 
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/ansible/ansible-documentation/devel/examples/scripts/ConfigureRemotingForAnsible.ps1 -OutFile "C:\Users\Administrator\ConfigureRemotingForAnsible.ps1" 
 cd "C:\Users\Administrator\"
 .\ConfigureRemotingForAnsible.ps1 -EnableCredSSP
 

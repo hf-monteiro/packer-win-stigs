@@ -1,5 +1,7 @@
 # Windows Server 2016 DISA STIG Image Hardening (Packer)
 
+[![CI](https://github.com/hf-monteiro/packer-win-stigs/actions/workflows/ci.yml/badge.svg)](https://github.com/hf-monteiro/packer-win-stigs/actions/workflows/ci.yml)
+
 Packer and Ansible pipeline for building a DISA STIG-compliant Windows Server 2016 AMI on AWS. Based on DISA STIG Version 2, Release 1 (November 2020). Applies CAT I, II, and III security controls via Ansible roles over WinRM.
 
 ## Architecture
@@ -66,6 +68,11 @@ Individual STIG controls can be toggled via `wn16_##_######` variables in `defau
 - [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured with IAM credentials
 - [Packer](https://learn.hashicorp.com/tutorials/packer/get-started-install-cli) installed
 - [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html) installed
+
+Ansible collections (`ansible.windows`, `community.windows`) are listed in `ansible/requirements.yml`; Packer installs them during the build. To run the playbook outside Packer:
+```shell
+ansible-galaxy collection install -r ansible/requirements.yml
+```
 
 Controller host Python dependencies:
 ```

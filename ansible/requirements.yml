@@ -1,6 +1,10 @@
 ---
+roles:
+  # Ansible Lockdown (MindPoint Group) role, based on DISA STIG V2R10 (August 2026)
+  - name: mindpointgroup.windows_2022_stig
+    version: "2.10.0"
 collections:
   - name: ansible.windows
-    version: ">=2.3.0"
+    version: ">=3.7.0"
   - name: community.windows
-    version: ">=2.0.0"
+    version: ">=3.3.0"

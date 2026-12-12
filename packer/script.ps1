@@ -33,6 +33,8 @@ cmd.exe /c sc config winrm start= auto
 cmd.exe /c net start winrm
 
 # Add new user for Ansible access
+# Windows PowerShell 5.1 does not load System.Web by default
+Add-Type -AssemblyName System.Web
 $plainPassword = [System.Web.Security.Membership]::GeneratePassword(32, 8)
 $password = ConvertTo-SecureString $plainPassword -AsPlainText -Force
 New-LocalUser -Name "ansible" -Password $password -FullName "Ansible Remote User" -Description "Ansible remote user"

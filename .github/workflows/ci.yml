@@ -48,5 +48,6 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install "ansible-core>=2.18"
+      - run: ansible-galaxy role install -r requirements.yml
       - run: ansible-galaxy collection install -r requirements.yml
       - run: ansible-playbook -i inventory --syntax-check stig_playbook.yml

@@ -5,17 +5,18 @@ variable "region" {
 
 variable "instance_type" {
   type    = string
-  default = "t3.micro" #EC2 size
+  default = "t3.medium" #EC2 size
 }
 
 variable "ami_name" {
   type    = string
-  default = "defaul-ami-win-name"
+  default = "windows-2022-stig"
 }
 
-variable "base_ami" {
-  type    = string
-  default = "ami-0000w0000" #AMI ID information (you can find that information on your AWS account)
+variable "base_ami_name" {
+  type        = string
+  description = "Name filter for the Amazon-owned source AMI; the most recent match is used"
+  default     = "Windows_Server-2022-English-Full-Base-*"
 }
 
 variable "subnet_id" {
@@ -30,5 +31,23 @@ variable "security_group_id" {
 
 variable "builder_instance_name" {
   type    = string
-  default = "windows-server-2016-builder" #default ec2 builder name
+  default = "windows-server-2022-builder" #default ec2 builder name
+}
+
+variable "stig_cat1" {
+  type        = bool
+  description = "Apply CAT I (high severity) controls"
+  default     = true
+}
+
+variable "stig_cat2" {
+  type        = bool
+  description = "Apply CAT II (medium severity) controls"
+  default     = true
+}
+
+variable "stig_cat3" {
+  type        = bool
+  description = "Apply CAT III (low severity) controls"
+  default     = true
 }

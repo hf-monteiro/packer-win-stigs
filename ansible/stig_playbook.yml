@@ -1,7 +1,11 @@
 - hosts: all
+  gather_facts: true
+  vars:
+    # Controls turned off only for the image build, because Packer connects as
+    # Administrator over WinRM and needs Basic auth and unencrypted HTTP until it
+    # shuts the instance down. Enforce them at launch (GPO or user data).
+    wn22_cc_000500: false  # WinRM service must not use Basic authentication
+    wn22_cc_000510: false  # WinRM service must not allow unencrypted traffic
+    wn22_so_000030: false  # Built-in administrator account must be renamed
   roles:
-    - win-2k16-stig
-  ignore_errors: true
-  ignore_unreachable: yes
-
-
+    - mindpointgroup.windows_2022_stig

@@ -24,7 +24,7 @@ jobs:
         working-directory: packer
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       # The ansible provisioner checks for ansible-playbook during validate
@@ -44,7 +44,7 @@ jobs:
         working-directory: ansible
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pip install "ansible-core>=2.18"

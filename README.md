@@ -99,3 +99,7 @@ Example playbook usage:
         - ansible_os_family == 'Windows'
         - ansible_distribution | regex_search('(Server 2016)')
 ```
+
+## License
+
+Released under the [MIT License](LICENSE). The `ansible/roles/win-2k16-stig` role is based on the Windows Server 2016 STIG role by MindPoint Group ([Ansible Lockdown](https://github.com/ansible-lockdown)), which is MIT licensed; its authors are credited in `meta/main.yml`.

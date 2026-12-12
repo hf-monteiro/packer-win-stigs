@@ -2,57 +2,71 @@
 
 [![CI](https://github.com/hf-monteiro/packer-win-stigs/actions/workflows/ci.yml/badge.svg)](https://github.com/hf-monteiro/packer-win-stigs/actions/workflows/ci.yml)
 
-Packer and Ansible pipeline for building a DISA STIG-compliant Windows Server 2016 AMI on AWS. Based on DISA STIG Version 2, Release 1 (November 2020). Applies CAT I, II, and III security controls via Ansible roles over WinRM.
+Packer and Ansible pipeline for building a DISA STIG-compliant Windows Server 2016 AMI on AWS. Based on DISA STIG Version 2, Release 1 (November 2020). Applies CAT I, II and III controls with an Ansible role (based on MindPoint Group's) over WinRM.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    SRC["Source\nWindows Server 2016 AMI\n(AWS Marketplace)"]
+    SRC["Source\nWindows Server 2016 AMI\n(base_ami)"]
 
     subgraph Packer Build
         EC2["Temporary EC2\nInstance (Windows)"]
+        UD["script.ps1 (user data)\nWinRM HTTP 5985 · ansible user\nConfigureRemotingForAnsible.ps1"]
 
-        subgraph Provisioners
-            PS["PowerShell Bootstrap\n(WinRM + prereqs)"]
-            CAT1["Apply CAT I\n(high severity STIGs)"]
-            CAT2["Apply CAT II\n(medium severity STIGs)"]
-            CAT3["Apply CAT III\n(low severity STIGs)"]
+        subgraph "Ansible provisioner (stig_playbook.yml)"
+            PRE["prelim\nOS check + facts"]
+            CAT1["CAT I\n(win2016stig_cat1_patch)"]
+            CAT2["CAT II\n(win2016stig_cat2_patch)"]
+            CAT3["CAT III\n(win2016stig_cat3_patch)"]
         end
     end
 
     AMI["Hardened AMI\nSTIG-compliant\nWindows Server 2016"]
 
-    SRC --> EC2
-    EC2 --> PS --> CAT1 --> CAT2 --> CAT3
+    SRC --> EC2 --> UD --> PRE --> CAT1 --> CAT2 --> CAT3
     CAT3 --> AMI
 ```
+
+How the build works:
+
+1. **User data:** `packer/script.ps1` runs as EC2 user data. It configures a WinRM HTTP listener on 5985 with Basic auth and unencrypted traffic allowed (lab only), creates a local `ansible` admin with a random password, and downloads and runs Ansible's `ConfigureRemotingForAnsible.ps1`, which adds an HTTPS listener on 5986.
+2. **Packer connection:** Packer connects as `Administrator` over WinRM HTTP.
+3. **Hardening:** a single Ansible provisioner runs `ansible/stig_playbook.yml` over WinRM on port 5986, installing the collections in `ansible/requirements.yml` first. The playbook sets `ignore_errors: true`, so a control that fails to apply does not fail the build; check the Ansible output.
+
+Known issue: `script.ps1` downloads `ConfigureRemotingForAnsible.ps1` from the `ansible/ansible` repository, where it no longer exists (it moved to `ansible/ansible-documentation`). The script stops on that error, so the 5986 listener is never created and the Ansible step cannot connect until the URL is updated.
 
 ## Repository Structure
 
 ```
 ├── packer/
-│   ├── sources.pkr.hcl       # Source AMI definition (amazon-ebs, Windows)
-│   ├── builder.pkr.hcl       # Build block + provisioner sequence
+│   ├── packer.pkr.hcl        # Packer version and required plugins (amazon, ansible)
+│   ├── sources.pkr.hcl       # Source AMI definition (amazon-ebs, Windows, WinRM)
+│   ├── builder.pkr.hcl       # Build block + Ansible provisioner
 │   ├── variables.pkr.hcl     # Packer input variables
-│   └── script.ps1            # PowerShell bootstrap (WinRM + prereqs)
+│   └── script.ps1            # User data: WinRM setup + ansible user
 └── ansible/
-    ├── stig_playbook.yml     # Main STIG playbook entry point
-    ├── inventory             # WinRM inventory
+    ├── stig_playbook.yml     # Playbook Packer runs (applies win-2k16-stig)
+    ├── requirements.yml      # Collections: ansible.windows, community.windows
+    ├── inventory             # Example WinRM inventory for runs outside Packer
     ├── group_vars/
     │   └── windows-server    # WinRM connection variables
     └── roles/
         └── win-2k16-stig/
+            ├── site.yml        # Example playbook from the upstream role
             ├── tasks/
-            │   ├── prelim.yml  # Preliminary checks
+            │   ├── main.yml    # OS check, then prelim and CAT I/II/III by variable
+            │   ├── prelim.yml  # Preliminary facts and checks
             │   ├── cat1.yml    # CAT I controls
             │   ├── cat2.yml    # CAT II controls
             │   └── cat3.yml    # CAT III controls
+            ├── handlers/       # Reboot handler
+            ├── meta/           # Role metadata and upstream authors
             └── defaults/
-                └── main.yml    # Per-STIG-ID enable/disable flags
+                └── main.yml    # Category and per-STIG-ID enable/disable flags
 ```
 
-## STIG Severity Tags
+## STIG Severity Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -62,42 +76,41 @@ flowchart LR
 
 Individual STIG controls can be toggled via `wn16_##_######` variables in `defaults/main.yml`.
 
+## Packer Variables
+
+All have placeholder defaults in `packer/variables.pkr.hcl`.
+
+| Variable | Description |
+|----------|-------------|
+| `base_ami` | Windows Server 2016 source AMI ID |
+| `ami_name` | AMI name prefix; a timestamp is appended |
+| `subnet_id` | Subnet for the build instance (it gets a public IP) |
+| `security_group_id` | Security group allowing WinRM (5985 and 5986) from the Packer host |
+| `instance_type` | Build instance type (default `t3.micro`) |
+| `builder_instance_name` | Name of the Packer build |
+| `region` | AWS region (default `us-east-1`) |
+
 ## Prerequisites
 
-- Windows Server 2016 (other versions not supported)
-- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured with IAM credentials
-- [Packer](https://learn.hashicorp.com/tutorials/packer/get-started-install-cli) installed
-- [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html) installed
-
-Ansible collections (`ansible.windows`, `community.windows`) are listed in `ansible/requirements.yml`; Packer installs them during the build. To run the playbook outside Packer:
-```shell
-ansible-galaxy collection install -r ansible/requirements.yml
-```
-
-Controller host Python dependencies:
-```
-passlib, python-lxml, python-xmltodict, python-jmespath, pywinrm
-```
+- A Windows Server 2016 source AMI (the role asserts the OS and stops on anything else)
+- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured with IAM credentials that can run Packer's `amazon-ebs` builder
+- [Packer](https://developer.hashicorp.com/packer/install) 1.10 or later
+- [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html) with `pywinrm` on the machine running Packer
 
 ## Usage
 
 ```shell
-aws configure
-
 cd packer
 packer init .
 packer validate .
 packer build .
 ```
 
-Example playbook usage:
-```yaml
-- hosts: servers
-  roles:
-    - role: win-2k16-stig
-      when:
-        - ansible_os_family == 'Windows'
-        - ansible_distribution | regex_search('(Server 2016)')
+To run the role against an existing Windows Server 2016 host, install the collections, fill in `ansible/inventory` (the password is a placeholder), and run the playbook:
+
+```shell
+ansible-galaxy collection install -r ansible/requirements.yml
+ansible-playbook -i ansible/inventory ansible/stig_playbook.yml
 ```
 
 ## License
